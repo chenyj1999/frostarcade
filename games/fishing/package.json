@@ -1,0 +1,11 @@
+{
+  "name": "deep-sea-angler",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "start": "node -e \"console.log('用任何靜態伺服器開啟 index.html，例如：npx serve .')\""
+  },
+  "engines": { "node": ">=20" }
+}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090b18">
+  <meta name="description" content="在 Frost Arcade 遊玩霜林拓荒、吸雪大作戰和深海釣手。">
+  <title>Frost Arcade｜復古街機遊戲大廳</title>
+  <link rel="icon" href="./hub/assets/icon.png">
+  <link rel="stylesheet" href="./hub/hub.css">
+  <script src="./hub/hub.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#game-heading">跳至遊戲選單</a>
+  <div class="cabinet">
+    <header class="cabinet-bar">
+      <a class="brand" href="./" aria-label="Frost Arcade 大廳" translate="no">
+        <img src="./hub/assets/icon.png" alt="" width="24" height="24">
+        FROST ARCADE
+      </a>
+      <button class="sound" id="sound" type="button" aria-pressed="false" hidden>
+        <span class="sound-light" aria-hidden="true"></span>
+        大廳音效
+      </button>
+    </header>
+    <main>
+      <div class="marquee">
+        <p class="coin" lang="en" aria-hidden="true">INSERT COIN</p>
+        <h1><img src="./hub/assets/wordmark.png" alt="Frost Arcade" width="74" height="10"></h1>
+        <p class="subtitle">復古街機遊戲大廳</p>
+      </div>
+      <section class="library" aria-labelledby="game-heading">
+        <div class="library-bar">
+          <h2 id="game-heading" tabindex="-1">選擇遊戲</h2>
+          <p class="key-help" id="key-help" hidden><kbd>←</kbd> <kbd>→</kbd> 選擇 <kbd>Enter</kbd> 開始</p>
+        </div>
+        <p id="game-status" role="status"></p>
+        <ul class="game-grid" id="games" role="list">
+          <li class="fallback"><a href="./games/chop/index.html">霜林拓荒</a></li>
+          <li class="fallback"><a href="./games/snow/index.html">吸雪大作戰</a></li>
+          <li class="fallback"><a href="./games/fishing/index.html">深海釣手</a></li>
+        </ul>
+      </section>
+    </main>
+  </div>
+  <template id="game-card">
+    <li class="game">
+      <a class="card">
+        <img class="cover" alt="" width="144" height="80">
+        <div class="card-body">
+          <h3></h3>
+          <p class="description"></p>
+          <ul class="tags" role="list"></ul>
+          <span class="start" aria-hidden="true"><span>開始遊戲</span><span>▶</span></span>
+        </div>
+      </a>
+    </li>
+  </template>
+</body>
+</html>

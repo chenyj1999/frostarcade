@@ -1,0 +1,26 @@
+[
+  {
+    "id": "chop",
+    "name": "霜林拓荒",
+    "path": "./games/chop/index.html",
+    "cover": "./hub/assets/chop.png",
+    "description": "砍伐松木、升級工具，把林間營地一步步擴建成家。",
+    "tags": ["砍木頭", "經營"]
+  },
+  {
+    "id": "snow",
+    "name": "吸雪大作戰",
+    "path": "./games/snow/index.html",
+    "cover": "./hub/assets/snow.png",
+    "description": "駕駛吸雪器清出道路，從後院一路挑戰開闊雪原。",
+    "tags": ["清雪", "升級"]
+  },
+  {
+    "id": "fishing",
+    "name": "深海釣手",
+    "path": "./games/fishing/index.html",
+    "cover": "./hub/assets/fishing.png",
+    "description": "放鉤下潛、閃避海膽，把深處的稀有漁獲帶回水面。",
+    "tags": ["釣魚", "關卡・無盡"]
+  }
+]

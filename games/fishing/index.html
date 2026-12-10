@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#07151d">
+  <title>深海釣手</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body>
+  <main id="stage" aria-label="深海釣手">
+    <div id="playfield">
+      <canvas id="game" width="540" height="960" aria-hidden="true"></canvas>
+      <p class="sr-only" id="run-status"></p>
+      <p class="sr-only" id="run-events" role="status"></p>
+      <button id="pause-button" type="button" aria-label="暫停" aria-keyshortcuts="Space Escape" hidden>
+        <span class="pause-icon" aria-hidden="true"></span>
+      </button>
+      <div id="run-actions" hidden>
+        <button id="pull-line" type="button" class="secondary" aria-keyshortcuts="F" hidden>緊急拉線</button>
+        <button id="finish-endless" type="button" class="secondary" hidden>收竿結算</button>
+      </div>
+    </div>
+    <div id="overlay">
+      <section id="menu" class="menu" aria-labelledby="title">
+        <header class="title-block">
+          <h1 id="title">深海釣手</h1>
+          <p>鉤魚、閃避海膽，帶著漁獲回到水面。</p>
+          <a href="../../index.html" class="lobby-link">← 回大廳</a>
+        </header>
+        <div class="menu-controls">
+          <dl class="stats">
+            <div><dt>最高分</dt><dd id="best-score">0</dd></div>
+            <div><dt>代幣</dt><dd id="token-total">0</dd></div>
+          </dl>
+          <div class="equipment">
+            <h2>裝備升級</h2>
+            <button type="button" class="upgrade" data-upgrade="hook" disabled>
+              <span class="upgrade-name">魚鉤 <span class="level"></span></span>
+              <span class="effect"></span>
+              <span class="cost"></span>
+            </button>
+            <button type="button" class="upgrade" data-upgrade="sinker" disabled>
+              <span class="upgrade-name">沉錘 <span class="level"></span></span>
+              <span class="effect"></span>
+              <span class="cost"></span>
+            </button>
+          </div>
+          <p id="upgrade-status" class="sr-only" role="status"></p>
+          <div class="stage-picker" id="stage-picker" hidden>
+            <label for="stage-select">選擇關卡</label>
+            <input id="stage-select" type="number" min="1" step="1" inputmode="numeric" required aria-describedby="stage-range">
+            <span id="stage-range"></span>
+          </div>
+          <div class="stage-picker trait-picker">
+            <label for="trait-menu">裝備特性</label>
+            <select id="trait-menu"></select>
+          </div>
+          <div class="actions mode-actions">
+            <button id="start" type="button" class="primary">關卡模式</button>
+            <button id="start-endless" type="button" class="secondary">無盡模式</button>
+          </div>
+          <p class="hint"><span>按住並左右拖曳控制魚鉤</span><span>電腦 ← → 移動、F 拉線</span></p>
+        </div>
+      </section>
+      <section id="paused" class="panel" aria-labelledby="paused-title" hidden>
+        <h2 id="paused-title">已暫停</h2>
+        <div class="actions">
+          <button id="resume" type="button" class="primary">繼續</button>
+          <button type="button" class="secondary" data-menu>回主選單</button>
+        </div>
+      </section>
+      <section id="result" class="panel" aria-labelledby="result-title" hidden>
+        <h2 id="result-title" tabindex="-1">釣魚結算</h2>
+        <p class="result-summary" id="result-summary" hidden></p>
+        <p class="record" id="new-best" hidden>新紀錄！</p>
+        <dl class="result-stats">
+          <div class="result-score"><dt>本局分數</dt><dd id="result-score"></dd></div>
+          <div><dt>被扣分數</dt><dd id="result-penalties"></dd></div>
+          <div><dt>獲得代幣</dt><dd id="result-tokens"></dd></div>
+        </dl>
+        <h3>釣獲明細 <span id="caught-total"></span></h3>
+        <p class="empty" id="no-catch" hidden>這局沒有釣到魚。</p>
+        <ul class="catches" id="caught-list" role="list"></ul>
+        <div class="stage-picker trait-picker">
+          <label for="trait-result">下一趟特性</label>
+          <select id="trait-result"></select>
+        </div>
+        <div class="actions result-actions">
+          <button id="next-stage" type="button" class="primary" hidden>下一關</button>
+          <button id="retry" type="button" class="primary">再玩一次</button>
+          <button type="button" class="secondary" data-menu>回主選單</button>
+        </div>
+      </section>
+    </div>
+    <noscript><p class="noscript">請啟用 JavaScript 以開始釣魚。</p></noscript>
+  </main>
+</body>
+</html>
+

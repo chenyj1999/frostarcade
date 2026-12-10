@@ -1,0 +1,1459 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#142e45">
+<link rel="icon" href="data:,">
+<title>吸雪大作戰</title>
+<style>
+:root {
+  color-scheme: dark;
+  font: 500 15px/1.35 system-ui, "Microsoft JhengHei", sans-serif;
+  color: #f3f8fc;
+  --ink: #142e45;
+  --panel: rgba(28,60,92,.92);
+  --muted: #c4dced;
+  --accent: #8be5ed;
+  --gold: #ffe09a;
+  --border: rgba(228,246,255,.27);
+  --left: max(14px, env(safe-area-inset-left));
+  --right: max(14px, env(safe-area-inset-right));
+  --top: max(14px, env(safe-area-inset-top));
+  --bottom: max(14px, env(safe-area-inset-bottom));
+}
+* { box-sizing: border-box; }
+.sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; user-select: none; }
+body { background: var(--ink); }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+[hidden] { display: none !important; }
+main { position: fixed; inset: 0; }
+.glass {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  box-shadow: 0 5px 16px #142e4533;
+  border-radius: 14px;
+}
+header { position: absolute; top: var(--top); left: var(--left); padding: 12px 16px; pointer-events: none; }
+h1 { margin: 0; font-size: 1.2rem; letter-spacing: .07em; }
+#toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bottom) + 46px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - var(--left) - var(--right));
+  pointer-events: none;
+}
+#toast:not(:empty) { padding: 9px 16px; }
+.controls {
+  position: absolute;
+  bottom: var(--bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - var(--left) - var(--right));
+  padding: 7px 14px;
+  color: var(--muted);
+  font-size: .8rem;
+  text-align: center;
+  pointer-events: none;
+}
+#debug { position: absolute; bottom: var(--bottom); right: var(--right); width: min(205px, 45vw); padding: 10px; font-size: .75rem; }
+#debug label { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#debug input { width: min(54%, 108px); min-width: 0; accent-color: var(--accent); }
+#debug label { white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+header {
+  right: var(--right);
+  display: grid;
+  grid-template-columns: minmax(105px, 1fr) minmax(110px, 270px) minmax(20px, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 0;
+  box-shadow: none;
+  background: none;
+  border: 0;
+}
+.wallet, .field-hud { padding: 10px 13px; }
+.wallet { justify-self: start; min-width: 130px; }
+#coins { display: inline-block; transform-origin: left center; }
+.wallet strong { color: var(--gold); font-size: 1.2rem; display: block; margin: 3px 0; }
+.field-hud { text-align: center; }
+.field-hud strong { font-size: 1.14rem; letter-spacing: .07em; }
+.hud-line { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.meter { display: block; width: 100%; height: 6px; margin-top: 5px; border: 0; border-radius: 9px; overflow: hidden; appearance: none; background: #122a43; color: var(--accent); }
+.meter::-webkit-progress-bar { background: #122a43; }
+.meter::-webkit-progress-value { background: var(--accent); }
+.meter::-moz-progress-bar { background: var(--accent); }
+#bucket[data-full="true"] { color: #ff9daa; font-weight: 750; }
+#upgrades {
+  position: absolute;
+  top: calc(var(--top) + 107px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(350px, calc(100% - var(--left) - var(--right)));
+  max-height: calc(100% - var(--top) - var(--bottom) - 107px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+}
+#upgrades h2 { font-size: 1rem; margin: 0 0 7px; }
+#upgrade-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.upgrade {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #2b5574;
+  padding: 6px 9px;
+  min-height: 44px;
+  text-align: left;
+}
+.upgrade:hover:not(:disabled) { background: #37698a; }
+.upgrade:disabled { color: var(--muted); cursor: default; }
+.upgrade span { display: block; font-size: .75rem; }
+.upgrade span:last-child { color: var(--gold); }
+@media (max-width: 550px) {
+  header { grid-template-columns: minmax(90px, 1fr) minmax(124px, 1.35fr) 42px; gap: 6px; }
+  .wallet { width: 100%; min-width: 0; }
+  .wallet, .field-hud { padding: 8px; border-radius: 11px; }
+  h1 { font-size: .78rem; letter-spacing: 0; }
+  .wallet strong, .field-hud strong { font-size: .98rem; }
+}
+#menu-button {
+  pointer-events: auto;
+  justify-self: end;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1.2rem;
+  color: #f3f8fc;
+}
+#menu-button:hover { background: #2e597a; }
+#menu {
+  width: min(360px, calc(100% - var(--left) - var(--right)));
+  max-height: calc(100% - var(--top) - var(--bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+}
+#menu::backdrop { background: #10243580; }
+#menu h2 { margin: 0 0 10px; font-size: 1.2rem; }
+#menu button, #menu summary, #menu .lobby-link { min-height: 44px; padding: 10px; }
+#menu button, #menu .lobby-link {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #2b5574;
+  margin-top: 6px;
+  text-align: left;
+}
+#menu button:hover, #menu summary:hover, #menu .lobby-link:hover { background: #37698a; }
+#menu .lobby-link { display: flex; align-items: center; color: inherit; text-decoration: none; touch-action: manipulation; }
+#menu .lobby-link:focus-visible { outline: 2px solid #f3f8fc; outline-offset: 2px; }
+#menu summary { cursor: pointer; border-radius: 9px; }
+#menu p { color: var(--muted); padding-inline: 6px; }
+#menu #restart-yes { background: #7c394c; }
+#menu #menu-close { background: #1b626e; }
+
+@media (max-width: 550px) {
+  header { grid-template-columns: minmax(91px, 1fr) minmax(102px, 1.35fr) 44px; }
+  .field-hud .hud-line:last-child { margin-top: 3px; }
+  #debug { bottom: calc(var(--bottom) + 34px); }
+}
+@media (max-height: 430px) {
+  .controls { display: none; }
+  #toast { bottom: var(--bottom); }
+  #debug { bottom: var(--bottom); }
+}
+</style>
+</head>
+<body>
+<main>
+  <canvas id="world" aria-label="俯視遊戲區" tabindex="0">這個遊戲需要支援 Canvas 的瀏覽器。</canvas>
+  <header>
+    <div class="wallet glass">
+      <h1>吸雪大作戰</h1>
+      <strong><span aria-hidden="true">🪙</span> <span class="sr-only">金幣</span><span id="coins">0</span></strong>
+      <div class="hud-line" id="bucket"></div>
+      <progress class="meter" id="bucket-meter" aria-label="儲雪桶容量" max="100" value="0"></progress>
+    </div>
+    <div class="field-hud glass">
+      <strong id="field-name">後院</strong>
+      <div class="hud-line" id="progress">清除 0%</div>
+      <progress class="meter" id="progress-meter" aria-label="清雪進度" max="100" value="0"></progress>
+      <div class="hud-line" id="treasures">寶物 0 / 8</div>
+    </div>
+    <button type="button" id="menu-button" class="glass" aria-label="選單" aria-haspopup="dialog">☰</button>
+  </header>
+  <section id="upgrades" class="glass" aria-labelledby="upgrade-title" hidden>
+    <h2 id="upgrade-title">升級台</h2>
+    <div id="upgrade-grid"></div>
+  </section>
+  <dialog id="menu" class="glass" aria-labelledby="menu-heading">
+    <h2 id="menu-heading">遊戲選單</h2>
+    <button type="button" id="sound-button" aria-pressed="true">音效開啟</button>
+    <details id="help">
+      <summary>操作說明</summary>
+      <p>拖曳畫面、按方向鍵或使用 ＷＡＳＤ 移動。走動時，吸塵器會自動吸前方的雪。</p>
+      <p>進入融雪機的藍圈可以卸雪換金幣。在升級台用金幣升級。清雪完成後，走到黃色建造圈前往下一塊雪地。</p>
+    </details>
+    <div id="restart-confirm" hidden>
+      <p>確定要清除目前的存檔，從後院重新開始嗎？</p>
+      <button type="button" id="restart-yes">清除進度並重玩</button>
+      <button type="button" id="restart-no">取消</button>
+    </div>
+    <button type="button" id="restart">重新開始</button>
+    <button type="button" id="menu-close">繼續遊戲</button>
+    <a href="../../index.html" class="lobby-link">← 回大廳</a>
+  </dialog>
+  <div id="toast" class="glass" role="status"></div>
+  <div class="controls glass">拖曳移動　／　方向鍵・ＷＡＳＤ</div>
+  <aside id="debug" class="glass" aria-label="偵錯工具" hidden>
+    <output id="metrics"></output>
+    <label>扇形長度 <input type="range" data-tune="radius" min="45" max="180" step="1"></label>
+    <label>扇形半角 <input type="range" data-tune="halfAngle" min="15" max="50" step="1"></label>
+    <label>吸取速率 <input type="range" data-tune="rate" min=".5" max="8" step=".1"></label>
+    <label>移動速度 <input type="range" data-tune="speed" min="60" max="280" step="5"></label>
+  </aside>
+</main>
+<script>
+(() => {
+  'use strict';
+
+  // 內容資料
+  const TUNING = {
+    cell: 8, radius: 102, halfAngle: 32, rate: 5.8, speed: 150, turnSpeed: 12,
+    playerRadius: 9, nozzleOffset: 16, particleLimit: 120, particleLife: .32,
+    spawnRadius: 99, noiseScale: 9, clearAlpha: 247, maxOffscreen: 4096,
+    saveVersion: 1, saveSeconds: 5, vacuumPitch: 50, vacuumPitchLift: 47, vacuumVolume: .05,
+    capacity: 100, depthToUnits: .03, coinsPerUnit: 1, fullEpsilon: .001,
+    meltRadius: 62, upgradeRadius: 56, meltEvery: .06, meltChunks: 40, transferLife: .18,
+    completion: .98, sweepTime: .66, gateRadius: 51, transitionTime: .32,
+    obstacleSpacing: 174, obstacleDrift: 17, obstacleSpawnGap: 145,
+    treasureRadius: 10, treasureThreshold: .15, treasureReward: 24, treasureLife: 1,
+    guideDistance: 135, guideFill: .88, maxUpgrade: 10, costBase: 50, costGrowth: 1.55, coinPulseTime: .22,
+    frameLimit: .05, maxDpr: 2, stickRadius: 48, stickDeadZone: 5, cameraEase: 9, cameraMargin: 30,
+  };
+  const FIELDS = [
+    { name: '後院', width: 1200, height: 1600, thickRatio: .15, treasures: 8, reward: 300, fee: 0, seed: 17, ground: '#6c947d', paving: 'brick' },
+    { name: '街道', width: 1600, height: 2400, thickRatio: .35, treasures: 16, reward: 900, fee: 200, seed: 39, ground: '#79939a', paving: 'road' },
+    { name: '廣場', width: 2000, height: 2800, thickRatio: .50, treasures: 24, reward: 2000, fee: 600, seed: 72, ground: '#859fa5', paving: 'square' },
+  ];
+
+  const ENDLESS = {
+    widthStep: 160, heightStep: 240, maxWidth: 2400, maxHeight: 3600,
+    thickStep: .06, maxThick: .80, extraTreasures: 4, maxTreasures: 80,
+    startFee: 1500, feeGrowth: 1.4, seedStep: 9829,
+  };
+  const UPGRADES = [
+    { id: 'power', label: '吸力', detail: '每級吸取速率 +15%', step: .15 },
+    { id: 'range', label: '範圍', detail: '每級延長 8 像素、半角 +1.5°', step: 8, angleStep: 1.5, angleLimit: 50 },
+    { id: 'tank', label: '桶容量', detail: '每級容量 +25', step: 25 },
+    { id: 'pace', label: '移動速度', detail: '每級移速 +6%', step: .06, limit: 2.2 },
+  ];
+
+  // ===== CORE =====
+  const TAU = Math.PI * 2;
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const radians = degrees => degrees * Math.PI / 180;
+  const angleDelta = (to, from) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+  const $ = id => document.getElementById(id);
+
+  function randomAt(x, y, seed) {
+    let n = Math.imul(x + 199, 374761393) ^ Math.imul(y + 227, 668265263) ^ Math.imul(seed, 1274126177);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function makeCanvas(width, height) {
+    if (Math.max(width, height) > TUNING.maxOffscreen) throw new RangeError('畫布超出尺寸限制');
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  }
+
+  function disk(ctx, x, y, r, fill, stroke, lineWidth = 1) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    }
+  }
+
+  function rounded(ctx, x, y, w, h, r, fill) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+
+  const movementKeys = new Map([
+    ['KeyW', [0, -1]], ['ArrowUp', [0, -1]], ['KeyS', [0, 1]], ['ArrowDown', [0, 1]],
+    ['KeyA', [-1, 0]], ['ArrowLeft', [-1, 0]], ['KeyD', [1, 0]], ['ArrowRight', [1, 0]],
+  ]);
+
+  class Input {
+    constructor(canvas) {
+      this.keys = new Set();
+      this.stick = null;
+      canvas.addEventListener('pointerdown', event => {
+        if (this.stick || event.button !== 0) return;
+        this.stick = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0 };
+        canvas.setPointerCapture(event.pointerId);
+      });
+      canvas.addEventListener('pointermove', event => {
+        const stick = this.stick;
+        if (stick?.id !== event.pointerId) return;
+        if (event.pointerType !== 'touch' && event.buttons === 0) {
+          this.stick = null;
+          return;
+        }
+        const dx = event.clientX - stick.x;
+        const dy = event.clientY - stick.y;
+        const scale = Math.max(1, Math.hypot(dx, dy) / TUNING.stickRadius);
+        stick.dx = dx / scale;
+        stick.dy = dy / scale;
+      });
+      const release = event => { if (this.stick?.id === event.pointerId) this.stick = null; };
+      window.addEventListener('pointerup', release, { capture: true });
+      window.addEventListener('pointercancel', release, { capture: true });
+      canvas.addEventListener('lostpointercapture', release);
+      window.addEventListener('keydown', event => {
+        if (!movementKeys.has(event.code) || event.altKey || event.ctrlKey || event.metaKey ||
+            event.target?.tagName === 'INPUT') return;
+        event.preventDefault();
+        this.keys.add(event.code);
+      });
+      window.addEventListener('keyup', event => this.keys.delete(event.code));
+      window.addEventListener('blur', () => this.reset());
+    }
+
+    reset() {
+      this.keys.clear();
+      this.stick = null;
+    }
+
+    direction() {
+      let x = 0;
+      let y = 0;
+      for (const key of this.keys) {
+        const [dx, dy] = movementKeys.get(key);
+        x += dx;
+        y += dy;
+      }
+      if (x || y) {
+        const length = Math.hypot(Math.sign(x), Math.sign(y));
+        return { x: Math.sign(x) / length, y: Math.sign(y) / length };
+      }
+      const stick = this.stick;
+      if (stick && Math.hypot(stick.dx, stick.dy) > TUNING.stickDeadZone) {
+        return { x: stick.dx / TUNING.stickRadius, y: stick.dy / TUNING.stickRadius };
+      }
+      return { x: 0, y: 0 };
+    }
+
+    draw(ctx) {
+      const stick = this.stick;
+      if (!stick) return;
+      disk(ctx, stick.x, stick.y, TUNING.stickRadius, '#18385140', '#edf8ffad', 2);
+      disk(ctx, stick.x + stick.dx, stick.y + stick.dy, 17, '#265475bc', '#f3f8fc', 2);
+    }
+  }
+
+  function near(actor, point, radius) {
+    return Math.hypot(actor.x - point.x, actor.y - point.y) <= radius;
+  }
+
+  function drawRing(ctx, point, radius, color, fill) {
+    disk(ctx, point.x, point.y, radius, fill, color, 2);
+    disk(ctx, point.x, point.y, radius - 6, '#ffffff0b', '#ffffff75');
+  }
+
+  function moveActor(actor, direction, speed, dt, bounds, collides = () => false) {
+    if (!direction.x && !direction.y) return false;
+    const turn = angleDelta(Math.atan2(direction.y, direction.x), actor.angle);
+    actor.angle += clamp(turn, -TUNING.turnSpeed * dt, TUNING.turnSpeed * dt);
+    actor.angle = angleDelta(actor.angle, 0);
+    const x = clamp(actor.x + direction.x * speed * dt, actor.r, bounds.width - actor.r);
+    const y = clamp(actor.y + direction.y * speed * dt, actor.r, bounds.height - actor.r);
+    const oldX = actor.x;
+    const oldY = actor.y;
+    if (!collides(x, actor.y)) actor.x = x;
+    if (!collides(actor.x, y)) actor.y = y;
+    return actor.x !== oldX || actor.y !== oldY;
+  }
+
+  const Store = {
+    read(key) {
+      try { return localStorage.getItem(key); } catch { return null; }
+    },
+    write(key, value) {
+      try { localStorage.setItem(key, value); } catch { /* 儲存空間不可用時仍可遊玩。 */ }
+    },
+  };
+
+  class AudioEngine {
+    unlock() {
+      try {
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (!Audio) return;
+        if (!this.context) this.context = new Audio();
+        if (this.context.state === 'suspended') this.context.resume().catch(() => {});
+      } catch { /* 音訊不可用時保留其他遊戲功能。 */ }
+    }
+
+    tone(active, frequency, volume) {
+      const audio = this.context;
+      if (!audio || audio.state !== 'running') return;
+      const now = audio.currentTime;
+      if (!this.motor && !active) return;
+      if (!this.motor) {
+        this.motor = audio.createOscillator();
+        this.gain = audio.createGain();
+        this.motor.type = 'triangle';
+        this.gain.gain.value = 0;
+        this.motor.connect(this.gain).connect(audio.destination);
+        this.motor.start();
+      }
+      this.motor.frequency.setTargetAtTime(frequency, now, .055);
+      if (this.active !== active) {
+        this.gain.gain.setTargetAtTime(active ? volume : 0, now, .025);
+        this.active = active;
+      }
+    }
+
+    chime(frequency) {
+      const audio = this.context;
+      if (!audio || audio.state !== 'running') return;
+      const now = audio.currentTime;
+      const note = audio.createOscillator();
+      const gain = audio.createGain();
+      note.type = 'sine';
+      note.frequency.setValueAtTime(frequency, now);
+      note.frequency.exponentialRampToValueAtTime(frequency * 1.34, now + .11);
+      gain.gain.setValueAtTime(.07, now);
+      gain.gain.exponentialRampToValueAtTime(.001, now + .13);
+      note.connect(gain).connect(audio.destination);
+      note.start(now);
+      note.stop(now + .14);
+      note.addEventListener('ended', () => { note.disconnect(); gain.disconnect(); }, { once: true });
+    }
+  }
+
+  function wireSession(game, input, storageKey) {
+    const menu = $('menu');
+    function hideConfirmation() {
+      $('restart-confirm').hidden = true;
+      $('restart').hidden = false;
+    }
+    $('menu-button').addEventListener('click', () => {
+      input.reset();
+      game.setPaused(true);
+      game.save(storageKey);
+      menu.showModal();
+    });
+    $('menu-close').addEventListener('click', () => menu.close());
+    menu.addEventListener('close', () => {
+      hideConfirmation();
+      input.reset();
+      game.setPaused(false);
+      $('menu-button').focus();
+    });
+    $('sound-button').addEventListener('click', () => game.toggleSound());
+    $('restart').addEventListener('click', () => {
+      $('restart-confirm').hidden = false;
+      $('restart').hidden = true;
+      $('restart-no').focus();
+    });
+    $('restart-no').addEventListener('click', () => {
+      hideConfirmation();
+      $('restart').focus();
+    });
+    $('restart-yes').addEventListener('click', () => {
+      game.restart();
+      game.save(storageKey);
+      menu.close();
+    });
+    const suspend = () => {
+      input.reset();
+      game.silence();
+      game.save(storageKey);
+    };
+    window.addEventListener('pagehide', suspend);
+    window.addEventListener('blur', () => game.silence());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); });
+    for (const event of ['pointerdown', 'keydown']) {
+      window.addEventListener(event, () => game.unlockAudio(), { capture: true });
+    }
+  }
+
+  class Toast {
+    constructor(node) {
+      this.node = node;
+      this.remaining = 0;
+    }
+
+    show(message, seconds = 2.8) {
+      this.node.textContent = message;
+      this.remaining = seconds;
+    }
+
+    update(dt) {
+      if (this.remaining <= 0) return;
+      this.remaining -= dt;
+      if (this.remaining <= 0) this.node.textContent = '';
+    }
+  }
+
+  class UpgradePanel {
+    constructor(grid, entries, buy) {
+      this.buttons = entries.map(entry => {
+        const button = document.createElement('button');
+        const title = document.createElement('strong');
+        const detail = document.createElement('span');
+        const price = document.createElement('span');
+        button.className = 'upgrade';
+        button.type = 'button';
+        detail.textContent = entry.detail;
+        button.append(title, detail, price);
+        button.addEventListener('click', () => buy(entry.id));
+        grid.append(button);
+        return { button, title, price, entry };
+      });
+    }
+
+    update(open, levels, balance, cost, cap) {
+      $('upgrades').hidden = !open;
+      if (!open) return;
+      for (const { button, title, price, entry } of this.buttons) {
+        const level = levels[entry.id];
+        title.textContent = entry.label + ' ' + level + ' 級';
+        price.textContent = level >= cap ? '已達上限' : cost(level) + ' 枚金幣';
+        button.disabled = level >= cap || balance < cost(level);
+      }
+    }
+  }
+
+  function cameraPosition(position, viewSize, mapSize, offset) {
+    const margin = TUNING.cameraMargin;
+    if (viewSize >= mapSize) return (mapSize - viewSize) / 2;
+    return clamp(position - viewSize * offset, -margin, Math.max(-margin, mapSize - viewSize + margin));
+  }
+
+  function run(game, canvas, input) {
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const cam = { x: 0, y: 0, w: 0, h: 0, dpr: 1 };
+    function resize() {
+      cam.w = window.innerWidth;
+      cam.h = window.innerHeight;
+      cam.dpr = Math.min(window.devicePixelRatio || 1, TUNING.maxDpr);
+      canvas.width = Math.round(cam.w * cam.dpr);
+      canvas.height = Math.round(cam.h * cam.dpr);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    let last;
+    let view;
+    function frame(now) {
+      const elapsed = last === undefined ? 0 : (now - last) / 1000;
+      last = now;
+      const dt = clamp(elapsed, 0, TUNING.frameLimit);
+      if (!game.paused && !document.hidden) game.update(dt, input.direction(), elapsed);
+      const { player, fieldBounds } = game;
+      const x = cameraPosition(player.x, cam.w, fieldBounds.width, .5);
+      const y = cameraPosition(player.y, cam.h, fieldBounds.height, .55);
+      const easing = fieldBounds === view ? 1 - Math.exp(-dt * TUNING.cameraEase) : 1;
+      cam.x += (x - cam.x) * easing;
+      cam.y += (y - cam.y) * easing;
+      view = fieldBounds;
+      ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
+      game.render(ctx, cam);
+      input.draw(ctx);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ===== GAME：吸雪 =====
+  const CELL = TUNING.cell;
+  const SAVE_KEY = 'powder_patrol_save_v1';
+  const SOUND_KEY = 'powder_patrol_snd';
+  const QUANTUM = 100;
+
+  function encodeDepth(depth) {
+    const runs = [];
+    let last = -1;
+    let count = 0;
+    for (const depthValue of depth) {
+      const value = Math.round(depthValue * QUANTUM);
+      if (value === last && count < 255) {
+        count++;
+      } else {
+        if (count) runs.push(String.fromCharCode(count, last));
+        last = value;
+        count = 1;
+      }
+    }
+    if (count) runs.push(String.fromCharCode(count, last));
+    return btoa(runs.join(''));
+  }
+
+  function decodeDepth(encoded, length) {
+    if (typeof encoded !== 'string' || !encoded.length || encoded.length > Math.ceil(length * 2 / 3) * 4) {
+      throw new Error('雪層長度錯誤');
+    }
+    const runs = atob(encoded);
+    const depth = new Float32Array(length);
+    let index = 0;
+    if (runs.length % 2) throw new Error('雪層內容錯誤');
+    for (let i = 0; i < runs.length; i += 2) {
+      const count = runs.charCodeAt(i);
+      const value = runs.charCodeAt(i + 1);
+      if (count === 0 || value > 2 * QUANTUM || index + count > length) throw new Error('雪層內容錯誤');
+      depth.fill(value / QUANTUM, index, index + count);
+      index += count;
+    }
+    if (index !== length) throw new Error('雪層長度錯誤');
+    return depth;
+  }
+
+  function valueNoise(x, y, seed) {
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
+    const fx = x - ix;
+    const fy = y - iy;
+    const u = fx * fx * (3 - 2 * fx);
+    const v = fy * fy * (3 - 2 * fy);
+    const top = randomAt(ix, iy, seed) * (1 - u) + randomAt(ix + 1, iy, seed) * u;
+    const bottom = randomAt(ix, iy + 1, seed) * (1 - u) + randomAt(ix + 1, iy + 1, seed) * u;
+    return top * (1 - v) + bottom * v;
+  }
+
+  class SnowField {
+    constructor(config) {
+      this.config = config;
+      this.cols = config.width / CELL;
+      this.rows = config.height / CELL;
+      this.depth = new Float32Array(this.cols * this.rows);
+      this.blocked = new Uint8Array(this.depth.length);
+      this.station = { x: config.width / 2, y: config.height - 115 };
+      this.workbench = { x: this.station.x + 134, y: this.station.y - 12 };
+      this.gate = { x: config.width / 2, y: 74 };
+      this.obstacles = buildObstacles(this);
+      this.treasures = buildTreasures(this);
+      const driftCells = new Uint8Array(this.depth.length);
+      for (const obstacle of this.obstacles) {
+        const extent = (obstacle.r || Math.max(obstacle.w, obstacle.h) / 2) + TUNING.obstacleDrift;
+        const x0 = Math.max(0, Math.floor((obstacle.x - extent) / CELL));
+        const x1 = Math.min(this.cols - 1, Math.floor((obstacle.x + extent) / CELL));
+        const y0 = Math.max(0, Math.floor((obstacle.y - extent) / CELL));
+        const y1 = Math.min(this.rows - 1, Math.floor((obstacle.y + extent) / CELL));
+        for (let y = y0; y <= y1; y++) {
+          for (let x = x0; x <= x1; x++) {
+            const px = (x + .5) * CELL;
+            const py = (y + .5) * CELL;
+            const i = y * this.cols + x;
+            if (overlaps(obstacle, px, py, 0)) this.blocked[i] = 1;
+            else if (overlaps(obstacle, px, py, TUNING.obstacleDrift)) driftCells[i] = 1;
+          }
+        }
+      }
+      const noise = new Float32Array(this.depth.length);
+      for (let y = 0; y < this.rows; y++) {
+        for (let x = 0; x < this.cols; x++) {
+          noise[y * this.cols + x] = valueNoise(x / TUNING.noiseScale, y / TUNING.noiseScale, config.seed);
+        }
+      }
+      const ordered = noise.slice().sort();
+      const threshold = ordered[Math.floor(ordered.length * (1 - config.thickRatio))];
+      this.totalInitial = 0;
+      for (let y = 0; y < this.rows; y++) {
+        for (let x = 0; x < this.cols; x++) {
+          const i = y * this.cols + x;
+          const distance = Math.hypot((x + .5) * CELL - this.station.x, (y + .5) * CELL - this.station.y);
+          const point = { x: (x + .5) * CELL, y: (y + .5) * CELL };
+          if (this.blocked[i] || distance < TUNING.spawnRadius || near(point, this.workbench, TUNING.upgradeRadius)) continue;
+          const depth = driftCells[i] || noise[i] >= threshold ? 2 : 1;
+          this.depth[i] = depth;
+          this.totalInitial += depth;
+        }
+      }
+      this.totalNow = this.totalInitial;
+    }
+
+    progress() {
+      return this.totalInitial ? clamp(1 - this.totalNow / this.totalInitial, 0, 1) : 1;
+    }
+  }
+
+  function fieldConfig(index) {
+    if (index < FIELDS.length) return FIELDS[index];
+    const extra = index - FIELDS.length + 1;
+    const previous = FIELDS.at(-1);
+    const fee = endlessFee(extra);
+    return {
+      name: '雪原 ' + (index + 1),
+      width: Math.min(ENDLESS.maxWidth, previous.width + ENDLESS.widthStep * extra),
+      height: Math.min(ENDLESS.maxHeight, previous.height + ENDLESS.heightStep * extra),
+      thickRatio: Math.min(ENDLESS.maxThick, previous.thickRatio + ENDLESS.thickStep * extra),
+      treasures: Math.min(ENDLESS.maxTreasures, previous.treasures + ENDLESS.extraTreasures * extra),
+      seed: Math.imul(index, ENDLESS.seedStep),
+      ground: index % 2 ? '#78948c' : '#819da7',
+      paving: index % 2 ? 'brick' : 'square',
+      reward: Math.min(Number.MAX_SAFE_INTEGER, Math.max(3600, Math.ceil(endlessFee(extra + 1) * 1.35))),
+      fee,
+    };
+  }
+
+  function endlessFee(extra) {
+    return Math.min(Number.MAX_SAFE_INTEGER, Math.round(ENDLESS.startFee * ENDLESS.feeGrowth ** (extra - 1)));
+  }
+
+  function overlaps(obstacle, x, y, padding) {
+    if (obstacle.r) return Math.hypot(x - obstacle.x, y - obstacle.y) < obstacle.r + padding;
+    const dx = Math.max(0, Math.abs(x - obstacle.x) - obstacle.w / 2);
+    const dy = Math.max(0, Math.abs(y - obstacle.y) - obstacle.h / 2);
+    return padding ? Math.hypot(dx, dy) < padding : dx === 0 && dy === 0;
+  }
+
+  function buildObstacles(field) {
+    const { width, height, seed } = field.config;
+    const obstacles = [];
+    const step = TUNING.obstacleSpacing;
+    for (let y = step / 2; y < height - step / 3; y += step) {
+      for (let x = step / 2; x < width - step / 3; x += step) {
+        if (randomAt(x, y, seed) > .39) continue;
+        const point = {
+          x: x + (randomAt(y, x, seed + 1) - .5) * step * .65,
+          y: y + (randomAt(x, y, seed + 2) - .5) * step * .65,
+        };
+        if (near(point, field.station, TUNING.obstacleSpawnGap) ||
+            near(point, field.workbench, TUNING.upgradeRadius + 42) ||
+            near(point, field.gate, TUNING.gateRadius + 42)) continue;
+        const type = Math.floor(randomAt(x, y, seed + 3) * 3);
+        if (type === 0) obstacles.push({ ...point, type: 'tree', r: 18 });
+        if (type === 1) obstacles.push({ ...point, type: 'rock', r: 15 });
+        if (type === 2) obstacles.push({ ...point, type: 'bench', w: 34, h: 15 });
+      }
+    }
+    // 入口旁的地標也採用相同碰撞與覆雪規則。
+    obstacles.push({ x: field.station.x - 130, y: field.station.y - 106, type: 'tree', r: 18 });
+    obstacles.push({ x: field.station.x + 94, y: field.station.y - 125, type: 'rock', r: 15 });
+    return obstacles;
+  }
+
+  function buildTreasures(field) {
+    const { width, height, seed, treasures } = field.config;
+    const items = [];
+    for (let attempt = 0; items.length < treasures; attempt++) {
+      const x = (Math.floor(randomAt(attempt, 9, seed) * (width / CELL - 6)) + 3.5) * CELL;
+      const y = (Math.floor(randomAt(attempt, 19, seed) * (height / CELL - 6)) + 3.5) * CELL;
+      const point = { x, y };
+      if (near(point, field.station, TUNING.spawnRadius + 12) ||
+          near(point, field.workbench, TUNING.upgradeRadius + 13) ||
+          items.some(other => near(other, point, 22)) ||
+          field.obstacles.some(obstacle => overlaps(obstacle, x, y, TUNING.treasureRadius))) continue;
+      const cells = [];
+      const cx = Math.floor(x / CELL);
+      const cy = Math.floor(y / CELL);
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (Math.hypot(dx, dy) * CELL <= TUNING.treasureRadius) cells.push((cy + dy) * field.cols + cx + dx);
+        }
+      }
+      items.push({ ...point, cx, cy, cells });
+    }
+    return items;
+  }
+
+  function suck(field, px, py, angle, R, halfAngle, rate, dt, maxRemovable) {
+    if (!(R > 0 && halfAngle > 0 && rate > 0 && dt > 0 && maxRemovable > 0)) {
+      return { removedDepth: 0, dirtyRect: null };
+    }
+
+    // 含扇形尖端、兩端點，以及扇形弧內的座標軸極值。
+    let left = 0, top = 0, right = 0, bottom = 0;
+    for (const edge of [angle - halfAngle, angle + halfAngle, 0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      if (Math.abs(angleDelta(edge, angle)) > halfAngle + Number.EPSILON * 4) continue;
+      const x = Math.cos(edge) * R;
+      const y = Math.sin(edge) * R;
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+    }
+
+    const minX = Math.max(0, Math.ceil((px + left) / CELL - .5));
+    const maxX = Math.min(field.cols - 1, Math.floor((px + right) / CELL - .5));
+    const minY = Math.max(0, Math.ceil((py + top) / CELL - .5));
+    const maxY = Math.min(field.rows - 1, Math.floor((py + bottom) / CELL - .5));
+    const hits = [];
+    let requested = 0;
+    for (let y = minY; y <= maxY; y++) {
+      const dy = (y + .5) * CELL - py;
+      for (let x = minX; x <= maxX; x++) {
+        const i = y * field.cols + x;
+        const depth = field.depth[i];
+        if (!depth || field.blocked[i]) continue;
+        const dx = (x + .5) * CELL - px;
+        const d = Math.hypot(dx, dy);
+        if (d >= R) continue;
+        const theta = d === 0 ? 0 : Math.abs(angleDelta(Math.atan2(dy, dx), angle));
+        if (theta >= halfAngle) continue;
+        const eff = (1 - d / R) ** .7 * Math.sqrt(1 - theta / halfAngle);
+        const amount = Math.min(depth, rate * eff * dt);
+        requested += amount;
+        hits.push([i, x, y, amount]);
+      }
+    }
+
+    const scale = Math.min(1, maxRemovable / requested);
+    let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+    let removedDepth = 0;
+    let sample = null;
+    for (const [i, x, y, amount] of hits) {
+      const old = field.depth[i];
+      const target = old - Math.min(amount * scale, maxRemovable - removedDepth);
+      let next = Math.fround(target);
+      // 取不低於目標的 Float32 值，確保實際格數合計也不超過容量。
+      if (next < target) next = Math.fround(target + target * 2 ** -24);
+      if (next >= old) continue;
+      field.depth[i] = next;
+      removedDepth += old - next;
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
+      if (sample === null || (i % 7 === 0)) sample = { x: (x + .5) * CELL, y: (y + .5) * CELL };
+    }
+    field.totalNow -= removedDepth;
+    return {
+      removedDepth, sample,
+      dirtyRect: removedDepth ? { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } : null,
+    };
+  }
+
+  class SnowLayer {
+    constructor(field) {
+      this.canvas = makeCanvas(field.cols, field.rows);
+      this.ctx = this.canvas.getContext('2d');
+      this.image = this.ctx.createImageData(field.cols, field.rows);
+      this.repaint(field, { x: 0, y: 0, w: field.cols, h: field.rows });
+    }
+
+    repaint(field, rect) {
+      if (!rect) return;
+      const pixels = this.image.data;
+      for (let y = rect.y; y < rect.y + rect.h; y++) {
+        for (let x = rect.x; x < rect.x + rect.w; x++) {
+          const i = y * field.cols + x;
+          const depth = field.depth[i];
+          const tint = (randomAt(x, y, field.config.seed + 11) - .5) * 10;
+          pixels[i * 4] = 214 + depth * 14 + tint;
+          pixels[i * 4 + 1] = 230 + depth * 9 + tint;
+          pixels[i * 4 + 2] = 242 + depth * 6 + tint;
+          pixels[i * 4 + 3] = Math.min(TUNING.clearAlpha, depth * 215);
+        }
+      }
+      this.ctx.putImageData(this.image, 0, 0, rect.x, rect.y, rect.w, rect.h);
+    }
+  }
+
+  function drawGround(config) {
+    const ground = makeCanvas(config.width, config.height);
+    const ctx = ground.getContext('2d');
+    const { width, height, seed } = config;
+    ctx.fillStyle = config.ground;
+    ctx.fillRect(0, 0, width, height);
+    for (let y = 0; y < height; y += 18) {
+      for (let x = 0; x < width; x += 18) {
+        ctx.fillStyle = randomAt(x, y, seed) < .48 ? '#203f3822' : '#d7e7b32b';
+        ctx.fillRect(x + 3, y + 11, 4, 2);
+        ctx.fillRect(x + 9, y + 3, 2, 4);
+      }
+    }
+    const middle = width / 2;
+    if (config.paving === 'road') {
+      ctx.fillStyle = '#556c7e';
+      ctx.fillRect(middle - 122, 0, 244, height);
+      ctx.fillStyle = '#e1d298';
+      for (let y = 0; y < height; y += 77) ctx.fillRect(middle - 2, y, 4, 38);
+      ctx.fillStyle = '#a9c3c8';
+      ctx.fillRect(middle - 122, 0, 5, height);
+      ctx.fillRect(middle + 117, 0, 5, height);
+    } else {
+      const broad = config.paving === 'square';
+      const columns = broad ? 18 : 4;
+      const trail = middle - columns * 14;
+      rounded(ctx, trail - 2, 0, columns * 28 + 4, height, 14, '#a38f7b');
+      for (let y = 0; y < height; y += 24) {
+        for (let x = 0; x < columns; x++) {
+          const tile = randomAt(x, y, seed) < .5;
+          const color = broad ? (tile ? '#aab7bc' : '#bac6cb') : (tile ? '#b6a28e' : '#c2ad94');
+          rounded(ctx, trail + 1 + x * 28, y + 1, 26, 21, 3, color);
+        }
+      }
+    }
+    return ground;
+  }
+
+  function drawObstacle(ctx, item) {
+    const { x, y } = item;
+    if (item.type === 'tree') {
+      disk(ctx, x + 8, y + 9, 22, '#36586339');
+      disk(ctx, x, y, 21, '#21593f', '#214d3b', 2);
+      disk(ctx, x - 5, y - 6, 15, '#2e7a58');
+      disk(ctx, x + 10, y - 1, 9, '#398767');
+      disk(ctx, x - 6, y - 8, 7, '#d8eef0');
+      disk(ctx, x - 11, y - 3, 3, '#f3f8fc');
+    } else if (item.type === 'rock') {
+      disk(ctx, x + 3, y + 4, 17, '#5678883e');
+      rounded(ctx, x - 15, y - 13, 30, 25, 9, '#667f91');
+      rounded(ctx, x - 13, y - 13, 24, 13, 6, '#c0d4df');
+      rounded(ctx, x - 9, y - 11, 17, 5, 2, '#e9f4f8');
+    } else {
+      rounded(ctx, x - 18, y - 8, 38, 18, 3, '#42627a48');
+      rounded(ctx, x - 17, y - 8, 34, 15, 3, '#795b49');
+      rounded(ctx, x - 15, y - 7, 30, 5, 2, '#d2a97d');
+      rounded(ctx, x - 15, y, 30, 4, 2, '#a06a3a');
+    }
+  }
+
+  function drawStation(ctx, point, radius, isMelt) {
+    const { x, y } = point;
+    const color = isMelt ? '#8be5ed' : '#b9ecd3';
+    drawRing(ctx, point, radius, color, isMelt ? '#326d9b47' : '#2e7a583b');
+    rounded(ctx, x - 25, y - 19, 50, 44, 10, '#122c41');
+    rounded(ctx, x - 23, y - 22, 46, 38, 8, isMelt ? '#3c7999' : '#42765e');
+    rounded(ctx, x - 18, y - 15, 36, 25, 5, '#17374c');
+    if (isMelt) {
+      rounded(ctx, x - 12, y - 8, 24, 10, 4, '#7bbad5');
+      disk(ctx, x + 14, y - 15, 3, color);
+    } else {
+      rounded(ctx, x - 12, y - 8, 24, 10, 4, '#a06a3a');
+      rounded(ctx, x - 3, y - 14, 6, 17, 2, '#b9ecd3');
+    }
+    canvasLabel(ctx, isMelt ? '融雪機' : '升級台', x, y + 39, color);
+  }
+
+  function canvasLabel(ctx, value, x, y, color) {
+    ctx.font = '700 13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const width = ctx.measureText(value).width + 16;
+    rounded(ctx, x - width / 2, y - 11, width, 22, 6, '#18354a');
+    ctx.fillStyle = color;
+    ctx.fillText(value, x, y);
+  }
+
+  function drawPlayer(ctx, player, fill) {
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.rotate(player.angle);
+    rounded(ctx, -17, -13, 35, 28, 12, '#243d5744');
+    rounded(ctx, -7, -13, 19, 26, 7, '#ff8a30');
+    rounded(ctx, -18, -9, 13, 18, 4, '#213f5a');
+    rounded(ctx, -16, -7, 8, 14, 3, '#528199');
+    const fillHeight = 14 * fill;
+    if (fillHeight > 0) rounded(ctx, -16, 7 - fillHeight, 8, fillHeight, Math.min(3, fillHeight / 2), '#f3f8fc');
+    disk(ctx, 3, 0, 9, '#24475c');
+    rounded(ctx, 6, -8, 7, 16, 4, '#5a8c9a');
+    rounded(ctx, 7, 9, 15, 6, 3, '#20374c');
+    rounded(ctx, 16, 7, 7, 10, 2, '#78a8bd');
+    ctx.restore();
+  }
+
+  class Game {
+    constructor() {
+      this.gridMs = 0;
+      this.frameTime = 1 / 60;
+      this.debugTime = 0;
+      this.toast = new Toast($('toast'));
+      this.panel = new UpgradePanel($('upgrade-grid'), UPGRADES, id => this.buy(id));
+      this.audio = new AudioEngine();
+      this.sound = Store.read(SOUND_KEY) !== '0';
+      this.syncSound();
+      this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      this.paused = false;
+      this.restart();
+      const saved = Store.read(SAVE_KEY);
+      if (saved !== null) {
+        try {
+          this.deserialize(JSON.parse(saved));
+          this.toast.show('已讀取清雪進度');
+        } catch {
+          this.toast.show('存檔無法讀取，已從後院開始', 5);
+        }
+      }
+      this.debug = new URLSearchParams(location.search).get('debug') === '1';
+      $('debug').hidden = !this.debug;
+      if (this.debug) {
+        for (const control of $('debug').querySelectorAll('[data-tune]')) {
+          const key = control.dataset.tune;
+          control.value = TUNING[key];
+          control.addEventListener('input', () => { TUNING[key] = Number(control.value); });
+        }
+      }
+      this.updateHud();
+    }
+
+    restart() {
+      this.loadField(0);
+      this.bucket = 0;
+      this.coins = 0;
+      this.levels = Object.fromEntries(UPGRADES.map(entry => [entry.id, 0]));
+      this.transfers = [];
+      this.meltTimer = 0;
+      this.meltBatch = 0;
+      this.coinPulse = 0;
+      this.hudTime = 0;
+      this.saveTime = 0;
+      this.toast.show('拖曳畫面移動，吸塵器會自動吸前方的雪', 6);
+      this.updateHud();
+    }
+
+    serialize() {
+      return {
+        version: TUNING.saveVersion,
+        field: this.fieldIndex,
+        depth: encodeDepth(this.field.depth),
+        bucket: this.bucket,
+        coins: this.coins,
+        levels: { ...this.levels },
+        found: [...this.found],
+        complete: this.complete,
+        sweepActive: this.sweepActive,
+        player: { x: this.player.x, y: this.player.y, angle: this.player.angle },
+        transfers: this.transfers.map(item => ({ ...item })),
+      };
+    }
+
+    deserialize(saved) {
+      const validNumber = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
+      const validInteger = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
+      const bad = () => { throw new Error('存檔內容錯誤'); };
+      if (!saved || saved.version !== TUNING.saveVersion ||
+          !validInteger(saved.field, 0, Number.MAX_SAFE_INTEGER - 2) ||
+          !validNumber(saved.coins, 0, Number.MAX_SAFE_INTEGER) ||
+          !saved.levels || typeof saved.complete !== 'boolean' || typeof saved.sweepActive !== 'boolean' ||
+          (saved.complete && saved.sweepActive)) bad();
+      const levels = {};
+      for (const { id } of UPGRADES) {
+        if (!validInteger(saved.levels[id], 0, TUNING.maxUpgrade)) bad();
+        levels[id] = saved.levels[id];
+      }
+      const config = fieldConfig(saved.field);
+      const capacity = TUNING.capacity + UPGRADES[2].step * levels.tank;
+      const radius = TUNING.playerRadius;
+      const player = saved.player;
+      if (!validNumber(saved.bucket, 0, capacity) || !player ||
+          !validNumber(player.x, radius, config.width - radius) ||
+          !validNumber(player.y, radius, config.height - radius) ||
+          !validNumber(player.angle, -Math.PI, Math.PI) ||
+          !Array.isArray(saved.transfers) || saved.transfers.length > Math.ceil(TUNING.transferLife / TUNING.meltEvery) + 2 ||
+          !saved.transfers.every(item => item && validNumber(item.amount, Number.MIN_VALUE, Math.ceil(capacity / TUNING.meltChunks)) &&
+            validNumber(item.x, 0, config.width) && validNumber(item.y, 0, config.height) &&
+            validNumber(item.t, 0, TUNING.transferLife))) bad();
+
+      const length = config.width * config.height / (CELL * CELL);
+      const depth = decodeDepth(saved.depth, length);
+      const field = new SnowField(config);
+      if (!Array.isArray(saved.found) || saved.found.length > config.treasures ||
+          new Set(saved.found).size !== saved.found.length ||
+          !saved.found.every(index => validInteger(index, 0, config.treasures - 1)) ||
+          field.obstacles.some(obstacle => overlaps(obstacle, player.x, player.y, radius))) bad();
+
+      let total = 0;
+      for (let i = 0; i < depth.length; i++) {
+        if (depth[i] > field.depth[i]) bad();
+        total += depth[i];
+      }
+      if (saved.complete && (total !== 0 || saved.found.length !== config.treasures)) bad();
+      if (saved.sweepActive && 1 - total / field.totalInitial < TUNING.completion - .005) bad();
+      field.depth = depth;
+      field.totalNow = total;
+      this.loadField(saved.field, field);
+      this.player = { ...player, r: radius };
+      this.levels = levels;
+      this.bucket = saved.bucket;
+      this.coins = saved.coins;
+      this.found = new Set(saved.found);
+      this.complete = saved.complete;
+      this.sweepActive = saved.sweepActive;
+      this.transfers = saved.transfers.map(item => ({ ...item }));
+      return true;
+    }
+
+    save(key = SAVE_KEY) {
+      Store.write(key, JSON.stringify(this.serialize()));
+    }
+
+    syncSound() {
+      const button = $('sound-button');
+      button.textContent = this.sound ? '音效開啟' : '音效關閉';
+      button.setAttribute('aria-pressed', String(this.sound));
+    }
+
+    unlockAudio() {
+      if (this.sound) this.audio.unlock();
+    }
+
+    toggleSound() {
+      this.sound = !this.sound;
+      if (this.sound) this.unlockAudio();
+      else this.silence();
+      this.syncSound();
+      Store.write(SOUND_KEY, this.sound ? '1' : '0');
+    }
+
+    setPaused(paused) {
+      this.paused = paused;
+      if (paused) this.silence();
+    }
+
+    silence() {
+      this.audio.tone(false, TUNING.vacuumPitch, TUNING.vacuumVolume);
+    }
+
+    loadField(index, field = new SnowField(fieldConfig(index))) {
+      this.fieldIndex = index;
+      this.field = field;
+      this.fieldBounds = field.config;
+      this.layer = new SnowLayer(this.field);
+      this.ground = drawGround(this.fieldBounds);
+      this.player = { x: this.field.station.x, y: this.field.station.y - 61, r: TUNING.playerRadius, angle: -Math.PI / 2 };
+      this.particles = [];
+      this.found = new Set();
+      this.popups = [];
+      this.complete = false;
+      this.sweeping = 0;
+      this.sweepActive = false;
+      this.transition = 0;
+      this.gateTouched = false;
+    }
+
+    update(dt, direction, elapsed) {
+      const spec = this.spec();
+      const moving = moveActor(this.player, direction, spec.speed, dt, this.fieldBounds,
+        (x, y) => this.field.obstacles.some(obstacle => overlaps(obstacle, x, y, this.player.r)));
+      const atMelt = near(this.player, this.field.station, TUNING.meltRadius);
+      let removed = 0;
+      if (moving && !atMelt && !this.full(spec.capacity) && !this.complete && !this.sweepActive) removed = this.vacuum(dt, spec);
+      this.audio.tone(this.sound && removed > 0,
+        TUNING.vacuumPitch + TUNING.vacuumPitchLift * this.bucket / spec.capacity, TUNING.vacuumVolume);
+      this.updateField(dt);
+      this.unload(dt, atMelt);
+      this.toast.update(dt);
+      this.saveTime += dt;
+      if (this.saveTime >= TUNING.saveSeconds) {
+        this.saveTime = 0;
+        this.save();
+      }
+      this.coinPulse = Math.max(0, this.coinPulse - dt);
+      this.hudTime -= dt;
+      const atBench = near(this.player, this.field.workbench, TUNING.upgradeRadius);
+      if (this.hudTime <= 0 || atBench === $('upgrades').hidden) {
+        this.updateHud(atBench);
+        this.hudTime = .08;
+      }
+      for (const particle of this.particles) particle.t += dt;
+      while (this.particles[0]?.t >= TUNING.particleLife) this.particles.shift();
+      if (this.debug) {
+        this.frameTime += (elapsed - this.frameTime) * .08;
+        this.debugTime += dt;
+        if (this.debugTime > .25) {
+          $('metrics').textContent = Math.round(1 / this.frameTime) + ' 幀／秒　網格 ' + this.gridMs.toFixed(2) + ' 毫秒';
+          this.debugTime = 0;
+        }
+      }
+    }
+
+    updateField(dt) {
+      if (!this.complete && !this.sweepActive && this.field.progress() >= TUNING.completion) {
+        this.sweepActive = true;
+      }
+      if (this.sweepActive) {
+        const previous = Math.floor(this.sweeping * this.field.rows / TUNING.sweepTime);
+        this.sweeping = Math.min(TUNING.sweepTime, this.sweeping + dt);
+        const end = Math.min(this.field.rows, Math.floor(this.sweeping * this.field.rows / TUNING.sweepTime + 1e-9));
+        if (end > previous) {
+          const start = previous * this.field.cols;
+          const finish = end * this.field.cols;
+          for (let i = start; i < finish; i++) this.field.totalNow -= this.field.depth[i];
+          this.field.depth.fill(0, start, finish);
+          this.layer.repaint(this.field, { x: 0, y: previous, w: this.field.cols, h: end - previous });
+          this.revealTreasures({ x: 0, y: previous, w: this.field.cols, h: end - previous });
+        }
+        if (this.sweeping >= TUNING.sweepTime) {
+          this.sweepActive = false;
+          this.field.totalNow = 0;
+          this.complete = true;
+          this.credit(this.fieldBounds.reward);
+          if (this.sound) this.audio.chime(440);
+          this.toast.show('清雪完成！獲得 ' + this.fieldBounds.reward.toLocaleString('zh-TW') + ' 枚金幣', 5);
+        }
+      }
+
+      this.popups = this.popups.filter(item => (item.t += dt) < TUNING.treasureLife);
+      this.transition = Math.max(0, this.transition - dt);
+      if (!this.complete) return;
+      const atGate = near(this.player, this.field.gate, TUNING.gateRadius);
+      if (atGate && !this.gateTouched) {
+        const next = fieldConfig(this.fieldIndex + 1);
+        if (this.coins >= next.fee) {
+          this.coins -= next.fee;
+          // 離開舊雪地前，所有已在途的雪塊結算，避免動畫飛往新地圖的融雪機。
+          this.finishTransfers();
+          this.loadField(this.fieldIndex + 1);
+          this.transition = TUNING.transitionTime;
+          this.toast.show('抵達' + next.name);
+          return;
+        }
+        this.toast.show('還需 ' + Math.ceil(next.fee - this.coins).toLocaleString('zh-TW') + ' 枚金幣');
+      }
+      this.gateTouched = atGate;
+    }
+
+    revealTreasures(rect) {
+      if (!rect) return;
+      for (const [index, item] of this.field.treasures.entries()) {
+        if (this.found.has(index) || item.cx < rect.x - 1 || item.cx > rect.x + rect.w ||
+            item.cy < rect.y - 1 || item.cy > rect.y + rect.h) continue;
+        let total = 0;
+        for (const i of item.cells) total += this.field.depth[i];
+        if (total / item.cells.length >= TUNING.treasureThreshold) continue;
+        this.found.add(index);
+        this.popups.push({ x: item.x, y: item.y, t: 0 });
+        this.credit(TUNING.treasureReward);
+        if (this.sound) this.audio.chime(660);
+      }
+    }
+
+    spec() {
+      const [power, range, tank, pace] = UPGRADES;
+      return {
+        radius: TUNING.radius + range.step * this.levels.range,
+        halfAngle: radians(Math.min(range.angleLimit, TUNING.halfAngle + range.angleStep * this.levels.range)),
+        rate: TUNING.rate * (1 + power.step * this.levels.power),
+        speed: TUNING.speed * Math.min(pace.limit, 1 + pace.step * this.levels.pace),
+        capacity: TUNING.capacity + tank.step * this.levels.tank,
+      };
+    }
+
+    full(capacity = this.spec().capacity) {
+      return capacity - this.bucket <= TUNING.fullEpsilon;
+    }
+
+    credit(amount) {
+      this.coins = Math.min(Number.MAX_SAFE_INTEGER, this.coins + amount);
+      this.coinPulse = TUNING.coinPulseTime;
+    }
+
+    cost(level) {
+      return Math.floor(TUNING.costBase * TUNING.costGrowth ** level);
+    }
+
+    buy(id) {
+      const entry = UPGRADES.find(item => item.id === id);
+      if (!entry || !near(this.player, this.field.workbench, TUNING.upgradeRadius)) return false;
+      const level = this.levels[id];
+      const cost = this.cost(level);
+      if (level >= TUNING.maxUpgrade || this.coins < cost) return false;
+      this.coins -= cost;
+      this.levels[id]++;
+      if (this.sound) this.audio.chime(510);
+      this.toast.show(entry.label + '升到 ' + this.levels[id] + ' 級');
+      this.updateHud(true);
+      return true;
+    }
+
+    finishTransfers() {
+      for (const item of this.transfers) this.credit(item.amount * TUNING.coinsPerUnit);
+      this.transfers.length = 0;
+    }
+
+    unload(dt, atMelt) {
+      for (let i = this.transfers.length - 1; i >= 0; i--) {
+        const item = this.transfers[i];
+        item.t += dt;
+        if (item.t < TUNING.transferLife) continue;
+        this.credit(item.amount * TUNING.coinsPerUnit);
+        this.transfers.splice(i, 1);
+      }
+
+      if (!atMelt || this.bucket <= 0) {
+        this.meltBatch = 0;
+        this.meltTimer = 0;
+        return;
+      }
+
+      // 一趟以進圈時的桶量分批，讓大桶也能在約四十塊內卸完。
+      if (!this.meltBatch) this.meltBatch = Math.max(1, Math.ceil(this.bucket / TUNING.meltChunks));
+      this.meltTimer -= dt;
+      while (this.meltTimer <= 0 && this.bucket > 0) {
+        const amount = Math.min(this.bucket, this.meltBatch);
+        this.bucket -= amount;
+        this.transfers.push({ x: this.player.x, y: this.player.y, t: 0, amount });
+        this.meltTimer += TUNING.meltEvery;
+      }
+    }
+
+    updateHud(atBench = false) {
+      const capacity = this.spec().capacity;
+      const full = this.full(capacity);
+      $('coins').style.transform = this.reducedMotion?.matches ? '' : 'scale(' + (1 + .15 * this.coinPulse / TUNING.coinPulseTime) + ')';
+      $('coins').textContent = Math.floor(this.coins + 1e-9).toLocaleString('zh-TW');
+      $('bucket').textContent = full ? '桶已滿' : '桶 ' + Math.floor(this.bucket) + ' / ' + capacity;
+      $('bucket').dataset.full = full;
+      $('bucket-meter').max = capacity;
+      $('bucket-meter').value = full ? capacity : this.bucket;
+      const percent = this.complete ? 100 : Math.min(99.999, 100 * this.field.progress());
+      $('progress').textContent = '清除 ' + Math.floor(percent) + '%';
+      $('progress-meter').value = percent;
+      $('field-name').textContent = this.fieldBounds.name;
+      $('treasures').textContent = '寶物 ' + this.found.size + ' / ' + this.field.treasures.length;
+      this.panel.update(atBench, this.levels, this.coins, level => this.cost(level), TUNING.maxUpgrade);
+    }
+
+    vacuum(dt, spec) {
+      const p = this.player;
+      const step = performance.now();
+      const result = suck(this.field, p.x + Math.cos(p.angle) * TUNING.nozzleOffset,
+        p.y + Math.sin(p.angle) * TUNING.nozzleOffset,
+        p.angle, spec.radius, spec.halfAngle, spec.rate, dt, (spec.capacity - this.bucket) / TUNING.depthToUnits);
+      this.bucket = Math.min(spec.capacity, this.bucket + result.removedDepth * TUNING.depthToUnits);
+      this.layer.repaint(this.field, result.dirtyRect);
+      this.gridMs += (performance.now() - step - this.gridMs) * .08;
+      this.revealTreasures(result.dirtyRect);
+      if (result.sample && this.particles.length < TUNING.particleLimit &&
+          (!this.reducedMotion.matches || this.particles.length === 0)) {
+        this.particles.push({ ...result.sample, t: 0 });
+      }
+      return result.removedDepth;
+    }
+
+    render(ctx, cam) {
+      ctx.fillStyle = '#bcd4e6';
+      ctx.fillRect(0, 0, cam.w, cam.h);
+      ctx.save();
+      ctx.translate(-cam.x, -cam.y);
+      const { width, height } = this.fieldBounds;
+      ctx.drawImage(this.ground, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(this.layer.canvas, 0, 0, width, height);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#7899b256';
+      ctx.strokeRect(-1, -1, width + 2, height + 2);
+      for (const item of this.field.obstacles) {
+        if (item.x >= cam.x - 30 && item.x <= cam.x + cam.w + 30 &&
+            item.y >= cam.y - 30 && item.y <= cam.y + cam.h + 30) drawObstacle(ctx, item);
+      }
+      this.drawVacuum(ctx);
+      if (this.complete) {
+        const gate = this.field.gate;
+        drawRing(ctx, gate, TUNING.gateRadius, '#ffe09a', '#b28d3850');
+        canvasLabel(ctx, '前往 ' + fieldConfig(this.fieldIndex + 1).name, gate.x, gate.y - 9, '#ffe09a');
+        canvasLabel(ctx, fieldConfig(this.fieldIndex + 1).fee.toLocaleString('zh-TW') + ' 枚金幣', gate.x, gate.y + 16, '#ffe09a');
+      }
+      if (this.sweepActive) {
+        const y = this.sweeping / TUNING.sweepTime * height;
+        const light = ctx.createLinearGradient(0, y - 55, 0, y + 12);
+        light.addColorStop(0, '#f2fcff00');
+        light.addColorStop(.82, '#e3faffdb');
+        light.addColorStop(1, '#f2fcff00');
+        ctx.fillStyle = light;
+        ctx.fillRect(0, y - 55, width, 67);
+      }
+      for (const item of this.popups) {
+        const t = item.t / TUNING.treasureLife;
+        ctx.globalAlpha = 1 - t;
+        const y = item.y - 45 * t - 10 * Math.sin(t * Math.PI);
+        disk(ctx, item.x, y, 7, '#ffe09a', '#956822', 2);
+        canvasLabel(ctx, '+' + TUNING.treasureReward, item.x, y - 18, '#ffe09a');
+      }
+      ctx.globalAlpha = 1;
+      drawStation(ctx, this.field.station, TUNING.meltRadius, true);
+      drawStation(ctx, this.field.workbench, TUNING.upgradeRadius, false);
+      const { station } = this.field;
+      for (const item of this.transfers) {
+        const t = item.t / TUNING.transferLife;
+        disk(ctx, item.x + (station.x - item.x) * t, item.y + (station.y - item.y) * t - 17 * Math.sin(t * Math.PI),
+          4, '#f3f8fc', '#9acde3');
+      }
+      drawPlayer(ctx, this.player, this.bucket / this.spec().capacity);
+      if (this.full()) canvasLabel(ctx, '已滿', this.player.x, this.player.y - 29, '#ff9daa');
+      this.drawGuide(ctx);
+      ctx.restore();
+      if (this.transition > 0 && !this.reducedMotion.matches) {
+        ctx.globalAlpha = this.transition / TUNING.transitionTime;
+        ctx.fillStyle = '#e6f3fb';
+        ctx.fillRect(0, 0, cam.w, cam.h);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    drawGuide(ctx) {
+      const p = this.player;
+      const spec = this.spec();
+      const target = this.bucket >= spec.capacity * TUNING.guideFill ? this.field.station :
+        this.complete ? this.field.gate : null;
+      if (!target || near(p, target, TUNING.guideDistance)) return;
+      const angle = Math.atan2(target.y - p.y, target.x - p.x);
+      ctx.save();
+      ctx.translate(p.x + Math.cos(angle) * 47, p.y + Math.sin(angle) * 47);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(-6, -7);
+      ctx.lineTo(-3, 0);
+      ctx.lineTo(-6, 7);
+      ctx.closePath();
+      ctx.fillStyle = '#ffe09a';
+      ctx.strokeStyle = '#4c493b';
+      ctx.lineWidth = 2;
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawVacuum(ctx) {
+      const p = this.player;
+      const nx = p.x + Math.cos(p.angle) * TUNING.nozzleOffset;
+      const ny = p.y + Math.sin(p.angle) * TUNING.nozzleOffset;
+      const { halfAngle: half, radius } = this.spec();
+      ctx.beginPath();
+      ctx.moveTo(nx, ny);
+      ctx.arc(nx, ny, radius, p.angle - half, p.angle + half);
+      ctx.closePath();
+      ctx.fillStyle = this.full() ? '#dbe6f623' : '#79d5ff36';
+      ctx.fill();
+      ctx.strokeStyle = '#71b7d98c';
+      ctx.stroke();
+      for (const particle of this.particles) {
+        const t = particle.t / TUNING.particleLife;
+        const bx = p.x - Math.cos(p.angle) * TUNING.nozzleOffset;
+        const by = p.y - Math.sin(p.angle) * TUNING.nozzleOffset;
+        const x = t < .7 ? particle.x + (nx - particle.x) * t / .7 : nx + (bx - nx) * (t - .7) / .3;
+        const y = t < .7 ? particle.y + (ny - particle.y) * t / .7 : ny + (by - ny) * (t - .7) / .3;
+        disk(ctx, x, y - 7 * Math.sin(t * Math.PI), 1 + (1 - t) * 2, '#f3f8fc', '#b2d9ec');
+      }
+    }
+  }
+
+  const canvas = $('world');
+  const input = new Input(canvas);
+  const game = new Game();
+  wireSession(game, input, SAVE_KEY);
+  run(game, canvas, input);
+})();
+</script>
+</body>
+</html>
