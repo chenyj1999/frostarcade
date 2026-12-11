@@ -3,6 +3,7 @@ const template = document.querySelector('#game-card');
 const status = document.querySelector('#game-status');
 const soundButton = document.querySelector('#sound');
 const soundKey = 'frostarcade_hub_sound';
+const chopFocusKey = 'shuanglin_lobby_focus';
 const AudioEngine = window.AudioContext || window.webkitAudioContext;
 let audio;
 
@@ -80,6 +81,14 @@ async function showGames() {
     document.querySelector('#key-help').hidden = false;
 
     const links = [...library.querySelectorAll('.card')];
+    try {
+      if (sessionStorage.getItem(chopFocusKey) === 'chop') {
+        sessionStorage.removeItem(chopFocusKey);
+        library.querySelector('[data-game="chop"] .card')?.focus();
+      }
+    } catch {
+      // Returning to the library still works when session storage is unavailable.
+    }
     library.addEventListener('keydown', (event) => {
       const current = links.indexOf(event.target);
       if (current < 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;

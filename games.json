@@ -5,7 +5,8 @@
     "path": "./games/chop/index.html",
     "cover": "./hub/assets/chop.png",
     "description": "砍伐松木、升級工具，把林間營地一步步擴建成家。",
-    "tags": ["砍木頭", "經營"]
+    "tags": ["砍木頭", "經營"],
+    "storageKeys": ["shuanglin_lobby_focus","shuanglin_prefs_v2","shuanglin_save_v1","shuanglin_save_v2","shuanglin_snd"]
   },
   {
     "id": "snow",

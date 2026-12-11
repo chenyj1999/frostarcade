@@ -12,6 +12,8 @@ const publicFiles = [
   'games.json',
   'hub',
   'games/chop/index.html',
+  'games/chop/style.css',
+  'games/chop/src',
   'games/snow/index.html',
   'games/fishing/index.html',
   'games/fishing/style.css',

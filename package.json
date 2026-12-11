@@ -1,0 +1,10 @@
+{
+  "name": "frostarcade",
+  "private": true,
+  "scripts": {
+    "test": "node scripts/run-game-tests.mjs",
+    "test:strict": "node scripts/run-game-tests.mjs --strict",
+    "test:e2e": "npm --prefix games/chop run test:e2e",
+    "audit:storage": "node games/chop/tests/audit-storage.mjs"
+  }
+}
